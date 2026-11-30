@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.2.0 — novembro de 2026
+
+- **Escolher alvo**: leve a agulha a um momento em que a pessoa aparece bem, clique em "Escolher alvo" e clique nela. Vale para todos os cortes do mesmo vídeo (ou só para um clipe, se preferir).
+- **Áreas para ignorar**: marque a banda, o telão ou o intérprete, e o GTA nunca vai segui-los.
+- **Não troca mais de pessoa**: se alguém passar na frente ou o alvo sair de cena, a câmera fica parada e só volta quando ele reaparecer, com um movimento suave.
+- **Mapa de confiança** em cada clipe da fila: verde (seguindo), amarelo (em dúvida) e vermelho (perdido). Clique para ir direto ao trecho.
+- **Marcadores "GTA: conferir"** na timeline nos trechos em dúvida (dá para desligar nas Configurações).
+- **Qualquer formato de sequência**: 9:16, 16:9, 4:5, 1:1…
+- **Zoom** com aviso de nitidez (ex.: 4K numa sequência 1080p vai até 200% sem perda).
+- **Seguir também na altura**, com controle de altura do rosto.
+- Comparação de rostos nos momentos de dúvida, ou o tempo todo (Configurações → Análise).
+
 ## v1.1.1 — outubro de 2026
 
 - A animação dos botões principais ficou mais sutil: agora eles crescem só um pouco ao passar o mouse, sem passar da interface.

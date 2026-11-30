@@ -57,11 +57,23 @@ function gta_selectedVideo(seq) {
     return out;
 }
 
+// Resolucao do arquivo (metadado "Video Info" do projeto, ex.: "3840 x 2160 (1,0)")
+function gta_mediaSize(pi) {
+    try {
+        var md = String(pi.getProjectMetadata());
+        var m = /VideoInfo>([^<]*)</.exec(md);
+        if (!m) return null;
+        var r = /(\d+)\s*x\s*(\d+)/.exec(m[1]);
+        if (!r) return null;
+        return [Number(r[1]), Number(r[2])];
+    } catch (e) { return null; }
+}
+
 // Lista os clipes de video selecionados, com o motivo quando nao da pra trackear
 function gta_getSelectedClips() {
     try {
         var seq = app.project.activeSequence;
-        if (!seq) return gta_err("Abra a sequ\u00eancia 9:16 na timeline.");
+        if (!seq) return gta_err("Abra a sequ\u00eancia na timeline.");
         var clips = gta_selectedVideo(seq);
         if (!clips.length) return gta_err("Selecione um ou mais clipes de v\u00eddeo na timeline.");
         var list = [];
@@ -77,9 +89,13 @@ function gta_getSelectedClips() {
                     try {
                         if (pi.hasProxy && pi.hasProxy()) item.proxyPath = pi.getProxyPath();
                     } catch (eP) {}
+                    var res = gta_mediaSize(pi);
+                    if (res) { item.srcW = res[0]; item.srcH = res[1]; }
                 }
                 item.inPoint = c.inPoint.seconds;
                 item.outPoint = c.outPoint.seconds;
+                item.start = c.start.seconds;
+                item.end = c.end.seconds;
                 var m = gta_motion(c);
                 if (!m) item.skip = item.skip || "Clipe sem Motion.";
                 else item.scale = m.properties[1].getValue();
@@ -88,10 +104,13 @@ function gta_getSelectedClips() {
             }
             list.push(item);
         }
+        var ph = 0;
+        try { ph = seq.getPlayerPosition().seconds; } catch (eT) {}
         return gta_str({
             sequenceId: seq.sequenceID,
             seqW: Number(seq.frameSizeHorizontal),
             seqH: Number(seq.frameSizeVertical),
+            playhead: ph,
             clips: list
         });
     } catch (e) {
@@ -111,7 +130,7 @@ function gta_apply(d) {
         var scale = motion.properties[1];
 
         var y = 0.5;
-        if (!d.setScale) {
+        if (!d.setScale && !d.centerY) {
             try { y = pos.getValue()[1]; } catch (e1) {}
         } else {
             if (scale.isTimeVarying()) scale.setTimeVarying(false);
@@ -121,13 +140,65 @@ function gta_apply(d) {
         pos.setTimeVarying(true);
         for (var i = 0; i < d.keys.length; i++) {
             var tm = d.inPoint + d.keys[i].t;
+            var ky = (d.keys[i].ny !== undefined && d.keys[i].ny !== null) ? d.keys[i].ny : y;
             pos.addKey(tm);
-            pos.setValueAtKey(tm, [d.keys[i].nx, y], true);
+            pos.setValueAtKey(tm, [d.keys[i].nx, ky], true);
             try { pos.setInterpolationTypeAtKey(tm, d.interp, true); } catch (e2) {}
         }
         return gta_str({ ok: true, count: d.keys.length });
     } catch (e) {
         return gta_err("Erro ao criar keyframes: " + e.toString());
+    }
+}
+
+// Marcadores "GTA: conferir" nos trechos em que o rastreador ficou em duvida ou perdido.
+// d = { sequenceId, clipStart, clipEnd, inPoint, spans:[[t0, t1]] (relativos ao inPoint) }
+// Antes apaga os marcadores do GTA que ja existiam dentro do clipe.
+var GTA_MARK = "GTA: conferir";
+function gta_markers(d) {
+    try {
+        var seq = gta_findSequence(d.sequenceId);
+        if (!seq) return gta_err("A sequ\u00eancia n\u00e3o existe mais.");
+        var mk = seq.markers, removed = 0, added = 0;
+        var m = mk.getFirstMarker();
+        while (m) {
+            var next = mk.getNextMarker(m);
+            try {
+                var st = m.start.seconds;
+                if (String(m.name).indexOf(GTA_MARK) === 0 && st >= d.clipStart - 0.01 && st <= d.clipEnd + 0.01) {
+                    mk.deleteMarker(m); removed++;
+                }
+            } catch (e1) {}
+            m = next;
+        }
+        for (var i = 0; i < d.spans.length; i++) {
+            var a = d.clipStart + d.spans[i][0], b = d.clipStart + d.spans[i][1];
+            if (b > d.clipEnd) b = d.clipEnd;
+            var nm = mk.createMarker(a);
+            nm.name = GTA_MARK;
+            nm.comments = "O rastreador ficou em d\u00favida aqui (algu\u00e9m na frente ou o alvo saiu de cena). Confira o enquadramento.";
+            try { nm.end = b; } catch (e2) {}
+            try { nm.setColorByIndex(4); } catch (e3) {}   // amarelo
+            added++;
+        }
+        return gta_str({ ok: true, added: added, removed: removed });
+    } catch (e) {
+        return gta_err("N\u00e3o consegui criar os marcadores: " + e.toString());
+    }
+}
+
+// Leva a agulha ate um tempo da sequencia (segundos)
+function gta_seek(sequenceId, seconds) {
+    try {
+        var seq = gta_findSequence(sequenceId);
+        if (!seq) return gta_err("A sequ\u00eancia n\u00e3o existe mais.");
+        if (app.project.activeSequence !== seq) { try { app.project.activeSequence = seq; } catch (e0) {} }
+        var t = new Time();
+        t.seconds = seconds;
+        seq.setPlayerPosition(t.ticks);
+        return gta_str({ ok: true });
+    } catch (e) {
+        return gta_err("N\u00e3o consegui mover a agulha: " + e.toString());
     }
 }
 

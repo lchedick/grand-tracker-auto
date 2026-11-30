@@ -99,7 +99,10 @@
   function load(k, d) { try { var v = localStorage.getItem("gta_" + k); return v === null ? d : v; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem("gta_" + k, v); } catch (e) {} }
   var DEF = { modo: "rosto", dz_rosto: "0", dz_operador: "0", sv: "5", pos: "0", fill: "1",
-              qual: "normal", proxy: "1", sounds: "1", autoupd: "1", vol: "100", notify: "1", ui: "1", fgonly: "1", soundmode: "queue" };
+              qual: "normal", proxy: "1", sounds: "1", autoupd: "1", vol: "100", notify: "1", ui: "1", fgonly: "1", soundmode: "queue",
+              zoom: "100", vert: "0", alt: "0", facealways: "0", markers: "1" };
+  var PREF_KEYS = ["modo", "dz_rosto", "dz_operador", "sv", "pos", "fill", "qual", "proxy", "sounds", "autoupd", "vol", "notify", "ui",
+                   "fgonly", "soundmode", "zoom", "vert", "alt", "facealways", "markers"];
   var QUAL_HINT = {
     rapida: "Analisa 5 quadros por segundo. Cerca de 1,4× mais rápida. Boa para quando o assunto se mexe pouco.",
     normal: "Analisa 10 quadros por segundo. O equilíbrio para o dia a dia.",
@@ -134,8 +137,15 @@
     el.style.setProperty("--track", "linear-gradient(to right, #4a4a4a " + a + "%, var(--accent) " + a + "%, var(--accent) " + b + "%, #4a4a4a " + b + "%)");
   }
   function posLabel(v) { v = Number(v); return v === 0 ? "Centro" : v < 0 ? "← " + (-v) + "%" : v + "% →"; }
+  function altLabel(v) { v = Number(v); return v === 0 ? "Centro" : v > 0 ? "↑ " + v + "%" : "↓ " + (-v) + "%"; }
   function refresh() {
-    paintRange($("dz")); paintRange($("sv")); paintCenter($("pos"));
+    paintRange($("dz")); paintRange($("sv")); paintCenter($("pos")); paintRange($("zoom")); paintCenter($("alt"));
+    save("zoom", $("zoom").value); save("vert", $("vert").checked ? "1" : "0"); save("alt", $("alt").value);
+    save("facealways", $("optFaceAlways").checked ? "1" : "0"); save("markers", $("optMarkers").checked ? "1" : "0");
+    $("altField").hidden = !$("vert").checked;
+    $("altv").textContent = altLabel($("alt").value);
+    $("zoom").disabled = !$("fill").checked;
+    zoomLabel();
     $("dzv").textContent = $("dz").value + "%";
     $("svv").textContent = (Number($("sv").value) / 10).toFixed(1);
     $("posv").textContent = posLabel($("pos").value);
@@ -147,7 +157,8 @@
     save("notify", $("optNotify").checked ? "1" : "0");
     save("fgonly", $("optFgOnly").checked ? "1" : "0");
     var dzt = $("dz").value + "%", svt = (Number($("sv").value) / 10).toFixed(1), pst = posLabel($("pos").value);
-    $("moreSum").textContent = "Zona " + dzt + " · Suav. " + svt + " · " + pst;
+    var extra = (Number($("zoom").value) > 100 && $("fill").checked ? " · Zoom " + $("zoom").value + "%" : "") + ($("vert").checked ? " · Altura" : "");
+    $("moreSum").textContent = "Zona " + dzt + " · Suav. " + svt + " · " + pst + extra;
   }
   function applyPrefs() {
     $("sv").value = load("sv", DEF.sv);
@@ -160,6 +171,11 @@
     $("vol").value = load("vol", DEF.vol);
     $("optNotify").checked = load("notify", DEF.notify) === "1";
     $("optFgOnly").checked = load("fgonly", DEF.fgonly) === "1";
+    $("zoom").value = load("zoom", DEF.zoom);
+    $("vert").checked = load("vert", DEF.vert) === "1";
+    $("alt").value = load("alt", DEF.alt);
+    $("optFaceAlways").checked = load("facealways", DEF.facealways) === "1";
+    $("optMarkers").checked = load("markers", DEF.markers) === "1";
     setQual(load("qual", DEF.qual));
     setSoundMode(load("soundmode", DEF.soundmode));
     setUiScale(load("ui", DEF.ui));
@@ -174,10 +190,14 @@
     $(id).open = load("open_" + id, "0") === "1";
     $(id).addEventListener("toggle", function () { save("open_" + id, $(id).open ? "1" : "0"); });
   });
-  ["dz", "sv", "pos", "fill", "py", "optProxy", "optSounds", "optAutoUpd", "vol", "optNotify", "optFgOnly"].forEach(function (id) {
+  ["dz", "sv", "pos", "fill", "py", "optProxy", "optSounds", "optAutoUpd", "vol", "optNotify", "optFgOnly",
+   "zoom", "vert", "alt", "optFaceAlways", "optMarkers"].forEach(function (id) {
     $(id).addEventListener("input", refresh); $(id).addEventListener("change", refresh);
   });
   $("pos").addEventListener("dblclick", function () { $("pos").value = 0; refresh(); });
+  $("alt").addEventListener("dblclick", function () { $("alt").value = 0; refresh(); });
+  $("zoom").addEventListener("dblclick", function () { $("zoom").value = 100; refresh(); });
+  ["zoom", "vert", "fill"].forEach(function (id) { $(id).addEventListener("change", function () { pollSel(true); }); });
   $("playOk").addEventListener("click", function () { play("Alert_OK.mp3", true); });
   $("playFail").addEventListener("click", function () { play("Alert_FAIL.mp3", true); });
   var busy = false;
@@ -189,7 +209,7 @@
   $("openConfig").addEventListener("click", openConfig);
   $("closeConfig").addEventListener("click", closeConfig);
   $("config").addEventListener("mousedown", function (e) { if (e.target === $("config")) closeConfig(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeConfig(); closeNotes(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeConfig(); closeNotes(); if (tw) closeTargetModal(); } });
   $("ghLink").addEventListener("click", function () { openURL("https://github.com/" + INFO.repo); });
 
   $("testPy").addEventListener("click", async function () {
@@ -213,7 +233,7 @@
   });
 
   $("resetDefaults").addEventListener("click", function () {
-    ["modo", "dz_rosto", "dz_operador", "sv", "pos", "fill", "qual", "proxy", "sounds", "autoupd", "vol", "notify", "ui", "fgonly", "soundmode"].forEach(function (k) { save(k, DEF[k]); });
+    PREF_KEYS.forEach(function (k) { save(k, DEF[k]); });
     applyPrefs();
     $("supportResult").className = "result ok";
     $("supportResult").textContent = "✓ Padrões restaurados (o comando do Python foi mantido).";
@@ -228,7 +248,9 @@
       "Premiere: " + pv + " | Sistema: " + os.platform() + " " + os.release(),
       "Python: " + $("py").value + " | " + ($("pyResult").textContent || "(não testado)"),
       "Ajustes: estilo=" + modo + " zona=" + $("dz").value + "% suav=" + (Number($("sv").value) / 10) +
-        " posição=" + $("pos").value + "% qualidade=" + qual + " preencher=" + $("fill").checked + " proxy=" + $("optProxy").checked,
+        " posição=" + $("pos").value + "% qualidade=" + qual + " preencher=" + $("fill").checked + " proxy=" + $("optProxy").checked +
+        " zoom=" + $("zoom").value + "% altura=" + ($("vert").checked ? $("alt").value + "%" : "não") +
+        " rostos=" + ($("optFaceAlways").checked ? "sempre" : "dúvida") + " marcadores=" + $("optMarkers").checked,
       "", "Última fila:", lastQueueSummary || "(nenhuma)",
       "", "Reinício (últimas linhas):", (function () {
         try { return fs.readFileSync(path.join(os.tmpdir(), "GrandTrackerAuto_restart.log"), "utf8").trim().split(/\r?\n/).slice(-8).join("\n"); }
@@ -241,6 +263,274 @@
     $("supportResult").textContent = ok ? "✓ Diagnóstico copiado. Cole na conversa quando precisar de ajuda." : "✗ Não consegui copiar. Abra \"Ver log\" e copie de lá.";
   });
 
+  // ------------------------------------------------------------ selecao atual (dicas ao vivo)
+  // Le os clipes selecionados de tempos em tempos para mostrar o limite de nitidez do zoom
+  // e o alvo salvo do video selecionado.
+  var selInfo = null, selBusy = false;
+  async function pollSel(force) {
+    if (selBusy || busy) return;
+    if (!force && (document.hidden || $("targetModal").classList.contains("show"))) return;
+    selBusy = true;
+    try { selInfo = await host("gta_getSelectedClips()"); } catch (e) { selInfo = null; }
+    selBusy = false;
+    zoomLabel(); targetChip();
+  }
+  function firstClip(sel) {
+    if (!sel || !sel.clips) return null;
+    for (var i = 0; i < sel.clips.length; i++) if (!sel.clips[i].skip) return sel.clips[i];
+    return null;
+  }
+  // Escala de "preencher", limite sem perda e sobra de imagem para um clipe
+  function geom(sel, c, zoomPct) {
+    if (!c || !c.srcW || !c.srcH) return null;
+    var fill = Math.max(sel.seqW / c.srcW, sel.seqH / c.srcH);
+    var s = fill * zoomPct / 100;
+    var cw = Math.min(c.srcW, sel.seqW / s), ch = Math.min(c.srcH, sel.seqH / s);
+    return { fill: fill, s: s, maxZoom: 1 / fill, slackX: c.srcW - cw, slackY: c.srcH - ch };
+  }
+  function zoomLabel() {
+    var z = Number($("zoom").value), v = $("zoomv"), hint = $("zoomHint"), ah = $("altHint");
+    var c = firstClip(selInfo), g = geom(selInfo, c, z);
+    v.classList.remove("warn");
+    var txt = z + "%";
+    var base = "Aproxima a imagem para sobrar espaço para a câmera andar. Vídeo 4K numa sequência 1080p aguenta até 200% sem perder nitidez.";
+    ah.textContent = "Acima do centro deixa espaço para a cabeça. Duplo clique volta ao centro.";
+    if (!$("fill").checked) {
+      hint.textContent = "Com \"Ajustar escala\" desligado, o GTA usa a escala que o clipe já tem.";
+    } else if (g) {
+      if (g.s <= 1.0001) txt += " · sem perda";
+      else if (z > 100) { txt += " · perde nitidez"; v.classList.add("warn"); }
+      if (g.slackX < 1 && (!$("vert").checked || g.slackY < 1))
+        hint.textContent = "Sem espaço para a câmera andar neste formato: aumente o zoom.";
+      else if (g.maxZoom > 1.01)
+        hint.textContent = "Neste clipe dá para ir até " + Math.floor(g.maxZoom * 100 / 5) * 5 + "% sem perder nitidez.";
+      else hint.textContent = "Este clipe já é ampliado para preencher a sequência; mais zoom perde nitidez.";
+      if ($("vert").checked && g.slackY < 1) ah.textContent = "Sem sobra em cima e embaixo neste formato: aumente o zoom para seguir na altura.";
+    } else hint.textContent = base;
+    v.textContent = txt;
+  }
+  window.addEventListener("focus", function () { pollSel(); });
+  setInterval(function () { if ($("moreOpts").open || !$("targetChip").hidden || document.hasFocus()) pollSel(); }, 4000);
+
+  // ------------------------------------------------------------ alvo e areas para ignorar
+  // Guardado por video de origem (vale para todos os cortes da mesma pregacao).
+  // "So para este clipe" guarda por clipe e tem prioridade.
+  // { t: segundos no arquivo, box: [x,y,w,h] normalizado ou null, thumb: dataURL, zones: [[x,y,w,h]...] }
+  function tKeyVideo(p) { return "alvo_v_" + String(p || "").toLowerCase(); }
+  function tKeyClip(p, node) { return "alvo_c_" + node + "|" + String(p || "").toLowerCase(); }
+  function readJSON(k) { try { var v = load(k, ""); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function targetFor(c) {
+    if (!c) return null;
+    var t = readJSON(tKeyClip(c.path, c.nodeId));
+    if (t) { t.scope = "clip"; return t; }
+    t = readJSON(tKeyVideo(c.path));
+    if (t) t.scope = "video";
+    return t;
+  }
+  function removeTarget(c, scope) {
+    try { localStorage.removeItem("gta_" + (scope === "clip" ? tKeyClip(c.path, c.nodeId) : tKeyVideo(c.path))); } catch (e) {}
+  }
+  function targetDesc(t) {
+    var parts = [];
+    if (t.box) parts.push("Alvo salvo");
+    if (t.zones && t.zones.length) parts.push(t.zones.length + (t.zones.length === 1 ? " área ignorada" : " áreas ignoradas"));
+    return parts.join(" · ") + (t.scope === "clip" ? " (só este clipe)" : "");
+  }
+  function targetChip() {
+    var c = firstClip(selInfo), t = targetFor(c);
+    $("targetChip").hidden = !t;
+    if (t) {
+      $("targetThumb").hidden = !t.thumb;
+      if (t.thumb) $("targetThumb").src = t.thumb;
+      $("targetTxt").textContent = targetDesc(t);
+      $("targetHint").textContent = "Vale para todos os cortes deste vídeo" + (t.scope === "clip" ? " (este clipe tem um alvo próprio)." : ".");
+    } else {
+      $("targetHint").textContent = c ? "Este vídeo não tem alvo: o GTA segue a pessoa principal sozinho." :
+        "Sem alvo escolhido, o GTA segue a pessoa principal sozinho.";
+    }
+  }
+  $("targetClear").addEventListener("click", function () {
+    var c = firstClip(selInfo), t = targetFor(c);
+    if (!t) return;
+    removeTarget(c, t.scope);
+    targetChip();
+  });
+
+  // estado da janela "Escolher alvo"
+  var tw = null;
+  function fileURL(p) { return "file:///" + p.replace(/\\/g, "/").replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/").replace(/^([A-Za-z])%3A/, "$1:"); }
+  function runSnapshot(video, at, outFile, thumb) {
+    return new Promise(function (resolve, reject) {
+      var py = pyCmd();
+      var args = py.args.concat([path.join(EXT, "engine", "rastreador.py"), "--snapshot", "--video", video,
+        "--at", String(at), "--out", outFile, "--thumb", thumb]);
+      addLog("> " + py.cmd + " " + args.join(" ") + "\n");
+      var p, errBuf = "";
+      try { p = cp.spawn(py.cmd, args, { windowsHide: true, env: PY_ENV }); }
+      catch (e) { return reject(new Error("Não consegui iniciar o Python (" + py.cmd + ").")); }
+      p.stderr.on("data", function (b) { errBuf += String(b); });
+      p.on("error", function () { reject(new Error("Python não encontrado (" + py.cmd + "). Use \"Testar Python\" nas Configurações.")); });
+      p.on("close", function (code) {
+        if (code === 0) return resolve();
+        var m = /ERRO: (.*)/.exec(errBuf);
+        addLog(errBuf);
+        reject(new Error(m ? m[1].trim() : "Não consegui ler o quadro (código " + code + ")."));
+      });
+    });
+  }
+  $("pickTarget").addEventListener("click", async function () {
+    if (busy) return;
+    var b = $("pickTarget");
+    setStatus("");
+    var sel;
+    try { sel = await host("gta_getSelectedClips()"); } catch (e) { setStatus(e.message, "err"); return; }
+    var clips = sel.clips.filter(function (c) { return !c.skip; });
+    if (!clips.length) { setStatus("Selecione um clipe de vídeo na timeline.", "err"); return; }
+    // o clipe embaixo da agulha (ou o primeiro selecionado)
+    var c = clips.filter(function (k) { return sel.playhead >= k.start && sel.playhead < k.end; })[0];
+    var note = "";
+    if (!c) { c = clips[0]; note = "A agulha não estava em cima do clipe: usei o meio dele. "; }
+    var rel = c === clips[0] && note ? (c.end - c.start) / 2 : sel.playhead - c.start;
+    var at = c.inPoint + rel;
+    var video = c.path;
+    if ($("optProxy").checked && c.proxyPath && fs.existsSync(c.proxyPath)) video = c.proxyPath;
+    var stamp = Date.now();
+    var outFile = path.join(os.tmpdir(), "gta_quadro_" + stamp + ".json");
+    var thumb = path.join(os.tmpdir(), "gta_quadro_" + stamp + ".jpg");
+    b.disabled = true; setStatus("Lendo o quadro…");
+    try {
+      await runSnapshot(video, at, outFile, thumb);
+      var data = JSON.parse(fs.readFileSync(outFile, "utf8"));
+      try { fs.unlinkSync(outFile); } catch (e) {}
+      setStatus("");
+      var old = targetFor(c);
+      tw = { sel: sel, clip: c, at: at, data: data, thumbFile: thumb, chosen: -1,
+             zones: old && old.zones ? old.zones.slice() : [], mode: "alvo", note: note, old: old };
+      openTargetModal();
+    } catch (e) {
+      setStatus(e.message, "err");
+    }
+    b.disabled = false;
+  });
+  function setTMode(m) {
+    tw.mode = m; setSeg("tMode", m);
+    $("tStage").classList.toggle("drawing", m === "ignorar");
+    $("tModeHint").textContent = m === "alvo" ?
+      "Clique na pessoa que o GTA deve seguir." :
+      "Arraste para marcar uma área. Quem estiver dentro dela nunca vira alvo (tecladista, telão, intérprete…).";
+  }
+  function pct(v) { return (v * 100).toFixed(3) + "%"; }
+  function drawTargetLayer() {
+    var L = $("tLayer"), html = "";
+    tw.data.people.forEach(function (p, i) {
+      var bx = p.box;
+      html += '<div class="pbox' + (i === tw.chosen ? " sel" : "") + '" data-i="' + i + '" style="left:' + pct(bx[0]) + ";top:" + pct(bx[1]) +
+        ";width:" + pct(bx[2]) + ";height:" + pct(bx[3]) + '" title="Seguir esta pessoa"></div>';
+    });
+    tw.zones.forEach(function (z, i) {
+      html += '<div class="zone" style="left:' + pct(z[0]) + ";top:" + pct(z[1]) + ";width:" + pct(z[2]) + ";height:" + pct(z[3]) +
+        '"><button class="zx" data-z="' + i + '" title="Remover esta área">×</button></div>';
+    });
+    L.innerHTML = html;
+    var n = tw.data.people.length;
+    $("tInfo").textContent = tw.note + (n ? n + (n === 1 ? " pessoa encontrada" : " pessoas encontradas") + " neste quadro (" + fmtClock(tw.at) + " do vídeo). " :
+      "Não encontrei ninguém neste quadro. Leve a agulha a um momento em que o alvo apareça bem. ") +
+      (tw.old && tw.old.box && tw.chosen < 0 ? "Este vídeo já tem um alvo salvo; escolher outro substitui." : "");
+  }
+  function fmtClock(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60), h = Math.floor(m / 60); m %= 60; s %= 60;
+    return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s; }
+  function openTargetModal() {
+    $("tResult").textContent = ""; $("tResult").className = "result";
+    $("tOnlyClip").checked = !!(tw.old && tw.old.scope === "clip");
+    $("tRemove").hidden = !tw.old;
+    $("tImg").src = fileURL(tw.thumbFile) + "?" + Date.now();
+    setTMode(tw.data.people.length ? "alvo" : "ignorar");
+    drawTargetLayer();
+    $("targetModal").classList.add("show");
+  }
+  function closeTargetModal() {
+    $("targetModal").classList.remove("show");
+    if (tw) { try { fs.unlinkSync(tw.thumbFile); } catch (e) {} }
+    tw = null;
+  }
+  $("closeTarget").addEventListener("click", closeTargetModal);
+  $("tCancel").addEventListener("click", closeTargetModal);
+  $("targetModal").addEventListener("mousedown", function (e) { if (e.target === $("targetModal")) closeTargetModal(); });
+  $("tMode").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && tw) setTMode(b.dataset.v); });
+  $("tLayer").addEventListener("click", function (e) {
+    if (!tw) return;
+    var zx = e.target.closest(".zx");
+    if (zx) { tw.zones.splice(Number(zx.dataset.z), 1); drawTargetLayer(); e.stopPropagation(); return; }
+    var pb = e.target.closest(".pbox");
+    if (pb && tw.mode === "alvo") { var i = Number(pb.dataset.i); tw.chosen = tw.chosen === i ? -1 : i; drawTargetLayer(); }
+  });
+  // desenhar area para ignorar
+  (function () {
+    var st = $("tStage"), drag = null, live = null;
+    function rel(e) { var r = st.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; }
+    st.addEventListener("mousedown", function (e) {
+      if (!tw || tw.mode !== "ignorar" || e.target.closest(".zx")) return;
+      drag = rel(e); e.preventDefault();
+      live = document.createElement("div"); live.className = "zone live"; $("tLayer").appendChild(live);
+    });
+    window.addEventListener("mousemove", function (e) {
+      if (!drag) return;
+      var p = rel(e), x = Math.min(drag[0], p[0]), y = Math.min(drag[1], p[1]);
+      live.style.left = pct(x); live.style.top = pct(y);
+      live.style.width = pct(Math.abs(p[0] - drag[0])); live.style.height = pct(Math.abs(p[1] - drag[1]));
+    });
+    window.addEventListener("mouseup", function (e) {
+      if (!drag) return;
+      var p = rel(e), z = [Math.min(drag[0], p[0]), Math.min(drag[1], p[1]), Math.abs(p[0] - drag[0]), Math.abs(p[1] - drag[1])];
+      drag = null;
+      if (z[2] > 0.02 && z[3] > 0.02) tw.zones.push(z.map(function (v) { return Math.round(v * 10000) / 10000; }));
+      drawTargetLayer();
+    });
+  })();
+  // miniatura redonda do alvo (rosto, ou o alto da caixa) para mostrar no painel
+  function makeThumb(p) {
+    try {
+      var img = $("tImg"), W = img.naturalWidth, H = img.naturalHeight;
+      var r = p.face || [p.box[0] + p.box[2] * 0.2, p.box[1], p.box[2] * 0.6, p.box[3] * 0.25];
+      var cx = (r[0] + r[2] / 2) * W, cy = (r[1] + r[3] / 2) * H, side = Math.max(r[2] * W, r[3] * H) * 1.5;
+      var cv = document.createElement("canvas"); cv.width = cv.height = 64;
+      cv.getContext("2d").drawImage(img, cx - side / 2, cy - side / 2, side, side, 0, 0, 64, 64);
+      return cv.toDataURL("image/jpeg", 0.85);
+    } catch (e) { return ""; }
+  }
+  $("tSave").addEventListener("click", function () {
+    if (!tw) return;
+    var keepOld = tw.chosen < 0 && tw.old && tw.old.box;
+    if (tw.chosen < 0 && !keepOld && !tw.zones.length) {
+      $("tResult").className = "result err";
+      $("tResult").textContent = "Clique numa pessoa para escolher o alvo, ou marque uma área para ignorar.";
+      return;
+    }
+    var p = tw.chosen >= 0 ? tw.data.people[tw.chosen] : null;
+    var rec = {
+      t: p ? tw.at : (keepOld ? tw.old.t : null),
+      box: p ? p.box : (keepOld ? tw.old.box : null),
+      thumb: p ? makeThumb(p) : (keepOld ? tw.old.thumb : ""),
+      zones: tw.zones,
+      name: path.basename(tw.clip.path || "")
+    };
+    var only = $("tOnlyClip").checked;
+    if (!only && tw.old && tw.old.scope === "clip") removeTarget(tw.clip, "clip");
+    save(only ? tKeyClip(tw.clip.path, tw.clip.nodeId) : tKeyVideo(tw.clip.path), JSON.stringify(rec));
+    selInfo = tw.sel;
+    closeTargetModal();
+    targetChip();
+    setStatus(rec.box ? "Alvo salvo. Agora é só trackear." : "Áreas para ignorar salvas.", "ok");
+  });
+  $("tRemove").addEventListener("click", function () {
+    if (!tw || !tw.old) return;
+    removeTarget(tw.clip, tw.old.scope);
+    selInfo = tw.sel;
+    closeTargetModal();
+    targetChip();
+    setStatus("Alvo e áreas removidos deste vídeo.", "ok");
+  });
+
   // ------------------------------------------------------------ fila
   var queue = [], cancelled = false, current = null, lastSel = null;
   var ICON = { queued: ["Queue"], running: ["Track", "c-accent"], ok: ["Ok", "c-ok"], fail: ["Fail", "c-err"], skip: ["Fail", "c-warn"], cancel: ["CancelQueue"] };
@@ -251,12 +541,22 @@
     var st = it.state === "running" ? Math.round(it.progress * 100) + "%" : ST[it.state];
     if (it.state === "ok" && typeof it.conf === "number") {
       var pc = Math.round(it.conf * 100), lv = pc >= 90 ? "hi" : pc >= 70 ? "mid" : "lo";
-      st = '<span class="conf ' + lv + '" title="O assunto foi encontrado em ' + pc + '% do tempo">' + pc + "%</span>" + st;
+      st = '<span class="conf ' + lv + '" title="Seguiu o alvo com certeza em ' + pc + '% do tempo">' + pc + "%</span>" + st;
+    }
+    var map = "";
+    if (it.state === "ok" && it.segments && it.segments.length) {
+      var D = Math.max(0.1, it.dur), NM = { o: "seguindo", d: "em dúvida (câmera parada)", l: "perdido (câmera parada)" };
+      map = '<div class="cmap" title="Verde: seguindo · Amarelo: em dúvida · Vermelho: perdido. Clique para ir até o trecho.">' +
+        it.segments.map(function (g) {
+          return '<span class="' + g[2] + '" data-t="' + g[0] + '" style="left:' + (g[0] / D * 100).toFixed(3) + "%;width:" +
+            (Math.max(0.4, (g[1] - g[0]) / D * 100)).toFixed(3) + '%" title="' + fmtClock(g[0]) + "–" + fmtClock(g[1]) + " · " + NM[g[2]] + '"></span>';
+        }).join("") + "</div>";
     }
     var sub = it.state === "running" ? '<div class="bar sub"><div style="width:' + Math.round(it.progress * 100) + '%"></div></div>' : "";
     var msg = it.msg ? '<div class="msg">' + esc(it.msg) + "</div>" : "";
+    var tm = it.tthumb ? '<img class="tmini" src="' + it.tthumb + '" alt="" title="Alvo escolhido">' : "";
     return icon(ICON[it.state][0], ICON[it.state][1]) +
-      '<span class="name">' + esc(it.name) + '</span><span class="st">' + st + "</span>" + sub + msg;
+      '<span class="name">' + tm + esc(it.name) + '</span><span class="st">' + st + "</span>" + sub + map + msg;
   }
   function renderQueue() {
     $("qempty").style.display = queue.length ? "none" : "";
@@ -266,7 +566,7 @@
       var li = ul.children[i];
       if (!li) { li = document.createElement("li"); li.title = "Clique para encontrar na timeline"; ul.appendChild(li); }
       li.dataset.i = i;
-      var key = it.state + "|" + Math.round(it.progress * 100) + "|" + it.msg + "|" + it.name + "|" + it.conf;
+      var key = it.state + "|" + Math.round(it.progress * 100) + "|" + it.msg + "|" + it.name + "|" + it.conf + "|" + (it.segments ? it.segments.length : 0) + "|" + (it.tthumb ? 1 : 0);
       if (li._key !== key) {
         var prevState = li._state;
         li.className = it.state;
@@ -299,6 +599,12 @@
   $("queueList").addEventListener("click", async function (e) {
     var li = e.target.closest("li"); if (!li || !lastSel) return;
     var it = queue[Number(li.dataset.i)];
+    var seg = e.target.closest(".cmap span");
+    if (seg && typeof it.start === "number") {
+      try { await host("gta_seek(" + JSON.stringify(lastSel.sequenceId) + "," + (it.start + Number(seg.dataset.t)) + ")"); }
+      catch (err) { setStatus(err.message, "err"); }
+      return;
+    }
     try { await host("gta_selectClip(" + JSON.stringify(lastSel.sequenceId) + "," + JSON.stringify(it.nodeId) + ")"); }
     catch (err) { setStatus(err.message, "err"); }
   });
@@ -359,8 +665,15 @@
         "--suavidade", String(Number($("sv").value) / 10),
         "--posicao", String(Number($("pos").value) / 100),
         "--seq-w", String(sel.seqW), "--seq-h", String(sel.seqH),
-        "--scale-percent", $("fill").checked ? "0" : String(it.scale)
+        "--scale-percent", $("fill").checked ? "0" : String(it.scale),
+        "--zoom", String(Number($("zoom").value) / 100),
+        "--rosto", $("optFaceAlways").checked ? "sempre" : "duvida"
       ]);
+      if ($("vert").checked) args.push("--vertical", "--altura", String(Number($("alt").value) / 100));
+      var tg = targetFor(it);
+      it.tthumb = tg && tg.box ? tg.thumb : "";
+      if (tg && tg.box && typeof tg.t === "number") args.push("--alvo-t", String(tg.t), "--alvo-box", tg.box.join(","));
+      if (tg && tg.zones && tg.zones.length) args.push("--ignorar", tg.zones.map(function (z) { return z.join(","); }).join(";"));
       if (useProxy) args.push("--orig-video", it.path);
       addLog("> " + py.cmd + " " + args.join(" ") + "\n");
       var p, errBuf = "";
@@ -396,12 +709,27 @@
     var payload = {
       sequenceId: sel.sequenceId, nodeId: it.nodeId, inPoint: it.inPoint,
       setScale: $("fill").checked, scalePercent: data.scale_percent, interp: data.interp,
-      keys: data.keys.map(function (k) { return { t: k.t, nx: k.nx }; })
+      centerY: !!(data.crop_height < data.source_height - 1 && !data.vertical && $("fill").checked),
+      keys: data.keys.map(function (k) { var o = { t: k.t, nx: k.nx }; if (k.ny !== undefined) o.ny = k.ny; return o; })
     };
     var res = await host("gta_apply(" + JSON.stringify(payload) + ")");
     it.conf = Number(data.detected_ratio);
-    var warn = data.detected_ratio < 0.7 ? " · confira este clipe" : "";
-    return res.count + " keyframes · " + fmtTime((Date.now() - t0) / 1000) + (usedProxy ? " · via proxy" : "") + warn;
+    it.segments = data.segments || null;
+    var spans = data.check || [];
+    var notes = [];
+    if (spans.length) notes.push(spans.length + (spans.length === 1 ? " trecho para conferir" : " trechos para conferir"));
+    if ($("optMarkers").checked && typeof it.start === "number") {
+      try {
+        await host("gta_markers(" + JSON.stringify({ sequenceId: sel.sequenceId, clipStart: it.start, clipEnd: it.end, spans: spans }) + ")");
+      } catch (e) { addLog("marcadores: " + e.message + "\n"); }
+    }
+    if (data.vertical_requested && !data.vertical) notes.push("sem espaço para seguir na altura");
+    if ($("fill").checked && Number($("zoom").value) > 100 && data.upscale) notes.push("zoom perde nitidez");
+    // "Scale to Frame Size" faz o Premiere jogar fora a resolucao extra (nao da para ler pelo script: so um alerta)
+    if ($("fill").checked && it.srcW > sel.seqW && it.srcH > sel.seqH && Math.abs(Number(it.scale) - 100) < 0.01)
+      notes.push('confira se "Scale to Frame Size" está desligado');
+    return res.count + " keyframes · " + fmtTime((Date.now() - t0) / 1000) + (usedProxy ? " · via proxy" : "") +
+      (notes.length ? " · " + notes.join(" · ") : "");
   }
 
   function setBusy(b) {
@@ -465,7 +793,7 @@
       taskbar.finish(true);
       notifyEnd("Fila terminada com problemas", ok + " de " + run.length + " · " + bad + " com problema. Veja a fila no painel.");
     } else {
-      var low = run.filter(function (q) { return q.state === "ok" && q.conf < 0.7; }).length;
+      var low = run.filter(function (q) { return q.state === "ok" && (q.conf < 0.7 || /para conferir/.test(q.msg || "")); }).length;
       showMission(clipsTxt(ok), fmtTime(elapsed), low ? low + (low === 1 ? " para conferir" : " para conferir") : "");
       if (soundMode === "queue") play("Alert_OK.mp3");
       taskbar.finish(false);
@@ -479,7 +807,6 @@
     var sel;
     try {
       sel = await host("gta_getSelectedClips()");
-      if (sel.seqW >= sel.seqH) throw new Error("A sequência ativa não é vertical (" + sel.seqW + "×" + sel.seqH + "). Use uma sequência 9:16, ex. 1080×1920.");
     } catch (e) { setStatus(e.message, "err"); return; }
     lastSel = sel;
     $("queueList").innerHTML = "";
@@ -497,7 +824,7 @@
     setStatus("");
     queue.forEach(function (it) {
       it.inRun = it.state === "fail";
-      if (it.inRun) { it.state = "queued"; it.msg = ""; it.progress = 0; it.conf = undefined; }
+      if (it.inRun) { it.state = "queued"; it.msg = ""; it.progress = 0; it.conf = undefined; it.segments = null; }
     });
     await runQueue(lastSel);
   });

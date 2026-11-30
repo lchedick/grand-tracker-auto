@@ -1,8 +1,9 @@
 ﻿GTA • GRAND TRACKER AUTO V1
 ===========================
 
-Painel para Adobe Premiere Pro que reenquadra vídeos 16:9 em 9:16
-seguindo o assunto (a pessoa em cena), com keyframes de Position.
+Painel para Adobe Premiere Pro que reenquadra vídeos seguindo o assunto
+(a pessoa em cena), com keyframes de Position. Funciona em sequência
+vertical (9:16) e em outros formatos usando o Zoom.
 
 
 INSTALAÇÃO - WINDOWS
@@ -34,14 +35,17 @@ Configurações > Suporte > Copiar diagnóstico e envie para o Lucas.
 
 COMO USAR
 ---------
-1. Crie uma sequência vertical (1080x1920) com os trechos do vídeo.
+1. Crie uma sequência com os trechos do vídeo (vertical 1080x1920 para
+   Reels, ou outro formato usando o Zoom).
    Importante: os clipes NÃO podem estar com "Scale to Frame Size" ligado.
 2. Selecione um ou mais clipes na timeline.
-3. Clique em "Trackear".
+3. (Opcional) Leve a agulha a um momento em que a pessoa aparece bem e
+   clique em "Escolher alvo" (veja abaixo).
+4. Clique em "Trackear".
    A fila mostra cada clipe ([1/N]), a barra de progresso e o tempo
    estimado. Se um clipe falhar, os outros continuam. No Windows, o
    ícone do Premiere na barra de tarefas também mostra o progresso.
-4. Os keyframes aparecem em Effect Controls > Motion > Position.
+5. Os keyframes aparecem em Effect Controls > Motion > Position.
 
 
 TELA PRINCIPAL
@@ -52,11 +56,25 @@ Limpar Motion:     zera o Motion dos clipes selecionados (keyframes,
 Estilo:            "Trackear rosto" acompanha o rosto o tempo todo.
                    "Trackear corpo" ignora o balanço e só anda quando
                    o assunto muda de lugar.
+Escolher alvo:     mostra o quadro embaixo da agulha com as pessoas
+                   encontradas. Clique em quem o GTA deve seguir. Em
+                   "Área para ignorar", arraste sobre o que nunca deve
+                   ser seguido (banda, telão, intérprete...). Vale para
+                   todos os cortes do mesmo vídeo (ou só para o clipe,
+                   se marcar "Só para este clipe"). Sem alvo, o GTA segue
+                   a pessoa principal sozinho.
+                   Se alguém passar na frente ou o alvo sair de cena, a
+                   câmera fica parada e só volta quando o alvo reaparece.
 Fila:              clique num clipe para encontrá-lo na timeline.
                    Se algum falhar, use "Tentar de novo os que falharam".
                    O selo (ex.: 98%) mostra em quanto do tempo o assunto
                    foi encontrado: verde está ótimo, amarelo ou vermelho
                    vale conferir.
+                   A barrinha colorida embaixo de cada clipe mostra o
+                   clipe inteiro: verde = seguindo, amarelo = em dúvida,
+                   vermelho = perdido. Clique nela para ir até o trecho.
+                   Os trechos em dúvida também ganham um marcador
+                   amarelo "GTA: conferir" na timeline.
 Pausar fila:       o clipe atual termina e a fila espera até você
                    clicar em "Continuar".
 Cancelar fila:     para a fila na hora.
@@ -66,7 +84,13 @@ Zona morta:        quanto o assunto pode se mexer antes da câmera andar.
 Suavidade:         maior = movimentos de câmera mais lentos.
 Posição do rosto:  deixa o rosto no centro ou deslocado para um lado
                    (duplo clique no controle volta ao centro).
-Ajustar escala:    aumenta o vídeo para preencher o 9:16.
+Zoom:              aproxima a imagem para sobrar espaço para a câmera
+                   andar. Mostra até quanto dá sem perder nitidez (ex.:
+                   4K numa sequência 1080p = 200%).
+Seguir também na altura: a câmera acompanha o rosto para cima e para
+                   baixo (precisa de zoom). "Altura do rosto" deixa o
+                   rosto no centro ou mais para cima.
+Ajustar escala:    aumenta o vídeo para preencher a sequência.
 
 Rodar de novo apaga os keyframes de Position anteriores do clipe.
 
@@ -74,11 +98,14 @@ Rodar de novo apaga os keyframes de Position anteriores do clipe.
 CONFIGURAÇÕES (engrenagem no topo)
 ----------------------------------
 Qualidade:         Rápida, Normal ou Precisa.
+Comparar rostos:   o tempo todo (mais preciso, mais lento) ou só nos
+                   momentos de dúvida (padrão).
 Usar proxy:        se o clipe tiver proxy, analisa o proxy (mais rápido).
 Sons:              liga/desliga, tocar a cada clipe ou ao fim da fila,
                    volume e botões para testar.
 Notificação:       aviso do sistema quando a fila termina (por padrão,
                    só quando o Premiere não está em primeiro plano).
+Marcadores:        marcar trechos para conferir na timeline (padrão: ligado).
 Atualizações:      verificar ao abrir (liga/desliga).
 Interface:         tamanho Pequena, Média ou Grande.
 Python:            comando usado e botão "Testar Python".

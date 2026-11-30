@@ -171,6 +171,41 @@
   .empty { color:var(--muted); font-size:11px; padding:4px 0; }
   .qbtns { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
 
+  /* alvo */
+  .target-row { display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .target-row .btn { flex:none; }
+  .tchip { display:flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--line); border-radius:14px;
+           padding:2px 4px 2px 2px; min-width:0; max-width:100%; }
+  .tchip img { width:24px; height:24px; border-radius:50%; object-fit:cover; background:#111; flex:none; }
+  .tchip span { font-size:11px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tchip .x { background:none; border:0; color:var(--muted); cursor:pointer; font-size:15px; line-height:1; padding:0 4px; }
+  .tchip .x:hover { color:#fff; }
+  .sheet.wide { max-width:760px; }
+  .stage { position:relative; margin-top:8px; background:#000; border-radius:4px; overflow:hidden; user-select:none; line-height:0; }
+  .stage img { width:100%; display:block; }
+  .stage.drawing { cursor:crosshair; }
+  .pbox { position:absolute; border:2px solid rgba(255,255,255,.75); border-radius:3px; cursor:pointer; box-shadow:0 0 0 1px #0008; }
+  .pbox:hover { border-color:#fff; background:rgba(255,255,255,.08); }
+  .pbox.sel { border-color:var(--accent-h); background:rgba(45,140,235,.18); box-shadow:0 0 0 2px #0009, 0 0 12px rgba(45,140,235,.6); }
+  .pbox.sel::after { content:"Alvo"; position:absolute; left:-2px; top:-20px; background:var(--accent); color:#fff; font:600 11px/1 "Segoe UI",system-ui,sans-serif;
+                     padding:4px 6px; border-radius:3px; white-space:nowrap; }
+  .stage.drawing .pbox { pointer-events:none; opacity:.45; }
+  .zone { position:absolute; border:2px dashed var(--err); background:rgba(229,88,79,.22); border-radius:3px; }
+  .zone .zx { position:absolute; right:-9px; top:-9px; width:18px; height:18px; border-radius:50%; border:0; background:var(--err); color:#fff;
+              font:700 12px/18px "Segoe UI",sans-serif; cursor:pointer; padding:0; }
+  .zone.live { pointer-events:none; }
+  .tinfo { color:var(--muted); font-size:11px; margin-top:6px; line-height:1.4; }
+  .tfoot { display:flex; gap:6px; margin-top:10px; align-items:center; }
+  .tfoot .grow { flex:1; }
+  /* mapa de confianca */
+  .cmap { grid-column:2 / 4; position:relative; height:6px; background:var(--panel2); border-radius:3px; overflow:hidden; margin-top:2px; }
+  .cmap span { position:absolute; top:0; bottom:0; cursor:pointer; }
+  .cmap span:hover { filter:brightness(1.4); }
+  .cmap .o { background:var(--ok); } .cmap .d { background:var(--warn); } .cmap .l { background:var(--err); }
+  #queueList .tmini { width:16px; height:16px; border-radius:50%; object-fit:cover; vertical-align:-3px; margin-right:5px; }
+  .val.warn { color:var(--warn); }
+  .subfield { margin-top:8px; }
+
   footer { color:#6f6f6f; font-size:10.5px; text-align:center; padding:10px 0; border-top:1px solid var(--line); margin-top:4px; }
 
   /* configuracoes (pop-up) */
@@ -256,6 +291,11 @@
         <button class="btn secondary stylebtn" data-v="operador" title="Ignora o balanço e só anda quando o assunto muda de lugar">
           <i class="ico" data-i="StyleStatic"></i>Trackear corpo</button>
       </div>
+      <div class="target-row">
+        <button class="btn secondary small" id="pickTarget" title="Escolha quem o GTA deve seguir e o que ele deve ignorar"><i class="ico sm" data-i="StyleFace"></i>Escolher alvo</button>
+        <span class="tchip" id="targetChip" hidden><img id="targetThumb" alt=""><span id="targetTxt"></span><button class="x" id="targetClear" title="Remover alvo e áreas deste vídeo">×</button></span>
+      </div>
+      <div class="hint" id="targetHint">Sem alvo escolhido, o GTA segue a pessoa principal sozinho.</div>
     </div>
 
     <details class="more" id="moreOpts">
@@ -278,7 +318,20 @@
       <div class="hint">Desloca o rosto para um lado. Útil quando vai ter texto ou gráfico do outro. Duplo clique volta ao centro.</div>
     </div>
 
-    <label class="check"><input id="fill" type="checkbox"><span>Ajustar escala para preencher o 9:16</span></label>
+    <div class="field">
+      <div class="lbl"><i class="ico" data-i="Track"></i>Zoom</div>
+      <div class="row"><input id="zoom" type="range" min="100" max="300" step="5"><span class="val" id="zoomv"></span></div>
+      <div class="hint" id="zoomHint">Aproxima a imagem para sobrar espaço para a câmera andar. Vídeo 4K numa sequência 1080p aguenta até 200% sem perder nitidez.</div>
+    </div>
+
+    <label class="check"><input id="vert" type="checkbox"><span>Seguir também na altura</span></label>
+    <div class="field subfield" id="altField" hidden>
+      <div class="lbl"><i class="ico" data-i="VerticalTrack"></i>Altura do rosto</div>
+      <div class="row"><input id="alt" class="center" type="range" min="-30" max="30" step="1"><span class="val" id="altv"></span></div>
+      <div class="hint" id="altHint">Acima do centro deixa espaço para a cabeça. Duplo clique volta ao centro.</div>
+    </div>
+
+    <label class="check"><input id="fill" type="checkbox"><span>Ajustar escala para preencher a sequência</span></label>
     </details>
   </div>
 
@@ -290,7 +343,7 @@
     </div>
     <div class="bar overall"><div id="overall"></div></div>
     <ul id="queueList"></ul>
-    <div class="empty" id="qempty">Selecione os clipes na timeline 9:16 e clique em Trackear. Depois, clique num clipe da fila para encontrá-lo na timeline.</div>
+    <div class="empty" id="qempty">Selecione os clipes na timeline e clique em Trackear. Depois, clique num clipe da fila para encontrá-lo na timeline.</div>
     <div class="qbtns">
       <button class="btn full" id="retry" hidden><i class="ico sm" data-i="Update"></i>Tentar de novo os que falharam</button>
       <div class="qrow" id="runBtns" hidden>
@@ -300,7 +353,7 @@
     </div>
   </div>
 </main>
-<footer id="footer">Grand Tracker Auto | v1.1.1 | Desenvolvido por Lucas Chedick</footer>
+<footer id="footer">Grand Tracker Auto | v1.2.0 | Desenvolvido por Lucas Chedick</footer>
 
 <div class="modal" id="config">
   <div class="sheet" role="dialog" aria-label="Configurações">
@@ -319,6 +372,7 @@
           <button data-v="precisa">Precisa</button>
         </div>
         <div class="hint" id="qualHint"></div>
+        <label class="switch"><span>Comparar rostos o tempo todo<br><small class="hint">Ajuda a separar pessoas parecidas, mas deixa a análise mais lenta. Desligado, o GTA compara rostos só nos momentos de dúvida.</small></span><input type="checkbox" id="optFaceAlways"></label>
         <label class="switch"><span>Usar proxy quando existir<br><small class="hint">Analisa o proxy (mais rápido). Os keyframes valem para o original.</small></span><input type="checkbox" id="optProxy"></label>
       </div>
 
@@ -345,6 +399,7 @@
           <div class="notif-status" id="notifStatus"></div>
           <button class="btn secondary small" id="testNotify">Testar notificação</button>
         </div>
+        <label class="switch"><span>Marcar trechos para conferir na timeline<br><small class="hint">Coloca um marcador amarelo "GTA: conferir" onde o rastreador ficou em dúvida.</small></span><input type="checkbox" id="optMarkers"></label>
         <label class="switch"><span>Verificar atualizações ao abrir</span><input type="checkbox" id="optAutoUpd"></label>
       </div>
 
@@ -383,10 +438,37 @@
           <b>GTA • Grand Tracker Auto</b> <span id="aboutVer"></span><br>
           Desenvolvido por <b>Lucas Chedick</b><br>
           <span class="link" id="ghLink">github.com/lchedick/grand-tracker-auto</span><br>
-          Licença MIT · Modelos: YOLOX (Apache-2.0) e YuNet (MIT)
+          Licença MIT · Modelos: YOLOX (Apache-2.0), YuNet (MIT) e SFace (Apache-2.0)
         </div>
         <button class="btn secondary small" id="aboutNotes" style="margin-top:8px">Ver notas da versão</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="targetModal">
+  <div class="sheet wide" role="dialog" aria-label="Escolher alvo">
+    <div class="sheet-head">
+      <i class="ico sm" data-i="StyleFace"></i>
+      <h2>Escolher alvo</h2>
+      <button class="close" id="closeTarget" title="Fechar (Esc)">×</button>
+    </div>
+    <div class="sheet-body">
+      <div class="seg text" id="tMode" style="margin-top:8px">
+        <button data-v="alvo">Alvo</button>
+        <button data-v="ignorar">Área para ignorar</button>
+      </div>
+      <div class="hint" id="tModeHint"></div>
+      <div class="stage" id="tStage"><img id="tImg" alt=""><div id="tLayer"></div></div>
+      <div class="tinfo" id="tInfo"></div>
+      <label class="check"><input type="checkbox" id="tOnlyClip"><span>Só para este clipe (os outros cortes deste vídeo continuam com o alvo do vídeo)</span></label>
+      <div class="tfoot">
+        <button class="btn secondary small" id="tRemove">Remover alvo e áreas</button>
+        <span class="grow"></span>
+        <button class="btn secondary small" id="tCancel">Cancelar</button>
+        <button class="btn small" id="tSave">Salvar</button>
+      </div>
+      <div class="result" id="tResult"></div>
     </div>
   </div>
 </div>
